@@ -2,7 +2,7 @@
 
 基于 **NFC 碰触** 与 **个性化桌面小部件** 的本地时间记录 App（「时间日志」的替代品，全新实现，非二次开发）。
 
-当前版本：**1.3.2**（修复空白 NTAG215 无法识别 NdefFormatable 的问题：去掉 `FLAG_READER_SKIP_NDEF_CHECK`，补格式化/写入/校验日志）。
+当前版本：**1.3.3**（分类导入增加样板 JSON + 可复制 AI 提示词；修复小部件跨重启出现负计时 `-318`）。
 
 - 包名：`com.togotiming.app`
 - 语言：Kotlin + Jetpack Compose（Material 3）
@@ -59,6 +59,12 @@ Timing/
 | 导入导出 | 分类树 JSON；记录 JSON（按时间/事件范围）；SAF 文件或粘贴；事务化 |
 | 字体 | 导入 `.ttf/.otf`（≤5MB）用于预览 |
 | 权限 | 一次性权限引导页（通知 / 精确闹钟 / 悬浮窗 / 电池优化 / NFC / HyperOS 保活） |
+
+### v1.3.3 导入助手 / 小部件负计时
+
+- 分类导入页新增「格式说明 / AI 提示词」超链接（默认不展开）：弹窗内含样板 JSON、给 AI 的生成提示词，一键复制。
+- 小部件 W1 修复跨重启负计时：`Chronometer` 的 base 在“计时开始早于本次开机”时会是负数（部分 ROM 显示 `-318`）；现在 base clamp ≥0，跨重启改为静态 `HH:MM:SS` 文本。
+- 1.3.2 NFC 修复继续有效。
 
 ### v1.3.2 NFC 空白 NTAG 修复
 
@@ -366,11 +372,11 @@ HyperOS / MIUI 额外设置（文字引导 + 跳设置，不保证自动成功�
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `dist/Timing-1.3.2-release.apk` | 2,131,913 B | **当前版本，可直接安装**，v2+v3 已签名 |
-| `dist/Timing-1.3.0-release.apk` | 2,033,977 B | 上一版，留作回滚 |
+| `dist/Timing-1.3.3-release.apk` | 2,167,973 B | **当前版本，可直接安装**，v2+v3 已签名 |
+| `dist/Timing-1.3.2-release.apk` | 2,131,913 B | 上一版，留作回滚 |
 
-- SHA-256（1.3.2 release）：`02530DE858C5541CCB2E5E7D5725F0F394A90F954E8DB736E2AFF14AEF0CD91E`
-- 包名：`com.togotiming.app`　versionCode 11 / versionName 1.3.2
+- SHA-256（1.3.3 release）：`8DB8CD062CA6A3B84DA9D62D82DD93D9CB58DF34ECEEDC88D57DDAF8D96AF538`
+- 包名：`com.togotiming.app`　versionCode 12 / versionName 1.3.3
 - minSdk 26 / targetSdk 36 / compileSdk 36
 - ABI：arm64-v8a（仅保留目标机 ABI）
 - release 开启 `isMinifyEnabled + isShrinkResources`（R8）

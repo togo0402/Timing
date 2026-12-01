@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.3.3（2026-12-01）
+
+- 分类导入页新增「格式说明 / AI 提示词」超链接：样板 JSON + 可复制 AI 提示词，支持从 AI 生成可导入 JSON。
+- 小部件 W1 修复跨重启负计时（`Chronometer` base 为负）：base clamp ≥0，跨重启改为静态 `HH:MM:SS`。
+- 保持 1.3.2 的 NFC 空白 NTAG 修复。
+
 ## 1.3.2（2026-12-01）
 
 - 修复空白 NTAG215 无法写入：ReaderMode 去掉 `FLAG_READER_SKIP_NDEF_CHECK`，否则 Tag 缺少 `Ndef/NdefFormatable`。

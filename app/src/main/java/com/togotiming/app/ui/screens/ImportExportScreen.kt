@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -56,7 +57,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.togotiming.app.R
@@ -97,6 +100,7 @@ fun ImportExportScreen(vm: MainViewModel) {
     var showConflictDialog by remember { mutableStateOf(false) }
     var pendingExportText by remember { mutableStateOf<String?>(null) }
     var busyExport by remember { mutableStateOf(false) }
+    var showFormatHelp by remember { mutableStateOf(false) }
 
     suspend fun applyImport(nodes: List<FlatNode>, strategy: ImportConflictStrategy) {
         busy = true
@@ -238,6 +242,17 @@ fun ImportExportScreen(vm: MainViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(
+                    onClick = { showFormatHelp = true },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ie_format_link),
+                        style = MaterialTheme.typography.labelSmall,
+                        textDecoration = TextDecoration.Underline,
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = pastedText,
@@ -380,6 +395,77 @@ fun ImportExportScreen(vm: MainViewModel) {
                     vm.toast(context.getString(R.string.ie_cancelled))
                 }) {
                     Text(stringResource(R.string.ie_conflict_cancel))
+                }
+            },
+        )
+    }
+
+    fun copyPlain(label: String, content: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard == null) {
+            vm.toast(context.getString(R.string.ie_copy_fail))
+        } else {
+            clipboard.setPrimaryClip(ClipData.newPlainText(label, content))
+            vm.toast(context.getString(R.string.ie_format_copied))
+        }
+    }
+
+    if (showFormatHelp) {
+        AlertDialog(
+            onDismissRequest = { showFormatHelp = false },
+            title = { Text(stringResource(R.string.ie_format_title)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IeGlassButton(
+                            text = stringResource(R.string.ie_format_copy_sample),
+                            imageVector = Icons.Filled.ContentCopy,
+                            enabled = true,
+                            onClick = { copyPlain("timing-activities-sample", IMPORT_SAMPLE_JSON) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        IeGlassButton(
+                            text = stringResource(R.string.ie_format_copy_prompt),
+                            imageVector = Icons.Filled.ContentCopy,
+                            enabled = true,
+                            onClick = { copyPlain("timing-activities-prompt", IMPORT_AI_PROMPT) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.ie_format_sample_label),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = IMPORT_SAMPLE_JSON,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.ie_format_prompt_label),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = IMPORT_AI_PROMPT,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFormatHelp = false }) {
+                    Text(stringResource(R.string.ie_format_close))
                 }
             },
         )
@@ -604,3 +690,45 @@ private fun IeGlassCircleButton(
         )
     }
 }
+
+private val IMPORT_SAMPLE_JSON = """
+{
+  "version": 1,
+  "activities": [
+    {
+      "key": "study",
+      "name": "学习",
+      "color": "#4E9BFF",
+      "children": [
+        {
+          "key": "english",
+          "name": "英语",
+          "color": "#7BB5FF",
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": "work",
+      "name": "工作",
+      "color": "#FFB020",
+      "children": []
+    }
+  ]
+}
+""".trimIndent()
+
+private val IMPORT_AI_PROMPT = """
+你是「Timing」时间记录 App 的分类导入助手。请根据我给出的分类清单，生成严格可被 Timing 导入的 JSON。
+
+要求：
+1. 只输出 JSON 本身，不要 Markdown 代码块，不要解释。
+2. 顶层结构：{"version":1,"activities":[...]}；version 必须是 1。
+3. 每个节点字段：key（唯一英文标识，字母/数字/下划线）、name（中文名称）、color（#RRGGBB）、icon（可省略/null）、children（数组，最多 3 层）。
+4. 没有子分类时 children 写 []；不要出现第 4 层。
+5. 颜色用 #RRGGBB；同一父节点下不要重复 key/name。
+6. activities 的顺序就是显示顺序。
+
+我的分类清单：
+（在这里贴你的分类，例如：学习 > 英语、数学；工作 > 项目 A、项目 B）
+""".trimIndent()

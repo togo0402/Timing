@@ -112,13 +112,30 @@ class TimerWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(R.id.widget_timer_name, activeType.name)
                 views.setTextColor(R.id.widget_timer_name, ink)
-                // 原生 Chronometer：base 用 elapsedRealtime 时基，Service 不需要每秒刷新
-                views.setChronometer(
-                    R.id.widget_timer_chrono,
-                    SystemClock.elapsedRealtime() - elapsed,
-                    null,
-                    true,
-                )
+                // 原生 Chronometer 的 base 不能为负：计时跨重启时 elapsed 可能大于
+                // 本次开机 uptime，base 会变成负数，部分 ROM 会显示成 -318:xx。
+                // 跨重启时改为静态文本，避免负计时；普通情况仍用 Chronometer 实时走秒。
+                val uptime = SystemClock.elapsedRealtime()
+                val base = (uptime - elapsed).coerceAtLeast(0L)
+                if (base > 0L) {
+                    views.setChronometer(
+                        R.id.widget_timer_chrono,
+                        base,
+                        null,
+                        true,
+                    )
+                } else {
+                    views.setChronometer(
+                        R.id.widget_timer_chrono,
+                        0L,
+                        null,
+                        false,
+                    )
+                    views.setTextViewText(
+                        R.id.widget_timer_chrono,
+                        TimeMath.formatDurationSeconds(elapsed),
+                    )
+                }
                 views.setViewVisibility(R.id.widget_timer_chrono, View.VISIBLE)
                 views.setTextColor(R.id.widget_timer_chrono, ink)
                 views.setTextViewText(

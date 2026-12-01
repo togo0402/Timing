@@ -1,23 +1,23 @@
-Timing 1.3.2 构建信息
+Timing 1.3.3 构建信息
 =====================
 
 包名:        com.togotiming.app
-版本:        1.3.2 (versionCode 11)
+版本:        1.3.3 (versionCode 12)
 minSdk: 26 / targetSdk 36 / ABI arm64-v8a
-APK:         Timing-1.3.2-release.apk
-大小:        2,131,913 字节
-SHA-256:     02530DE858C5541CCB2E5E7D5725F0F394A90F954E8DB736E2AFF14AEF0CD91E
+APK:         Timing-1.3.3-release.apk
+大小:        2,167,973 字节
+SHA-256:     8DB8CD062CA6A3B84DA9D62D82DD93D9CB58DF34ECEEDC88D57DDAF8D96AF538
 签名:        v2 + v3
 权限:        无 INTERNET
 
-1.3.2:
-  - 修复空白 NTAG215：ReaderMode 去掉 FLAG_READER_SKIP_NDEF_CHECK
-  - 否则 Tag 只带 NfcA/MifareUltralight，NdefFormatable 也会消失
-  - writeNdef 支持 Ndef 覆盖 / NdefFormatable.format / 空格式化后 Ndef 写入
-  - 新增 TimingNfc logcat（tech 列表、NDEF 状态、写入大小、异常）
+1.3.3:
+  - 分类导入页「格式说明 / AI 提示词」超链接
+  - 弹窗内含样板 JSON + 可复制 AI 提示词
+  - W1 小部件修复跨重启负计时（Chronometer base clamp >= 0）
+  - 1.3.2 空白 NTAG215 修复保留：
+      去掉 FLAG_READER_SKIP_NDEF_CHECK
+      Ndef / NdefFormatable / 空格式化兜底
+      TimingNfc logcat
 
 实测:
-  两张 NTAG215：
-    techs=NfcA,MifareUltralight,Ndef
-    Ndef write OK, size=79
-    桌面碰卡可拉起
+  NTAG215 两张：techs=NfcA,MifareUltralight,Ndef；写入 79 字节；桌面可拉起
