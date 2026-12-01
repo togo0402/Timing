@@ -23,8 +23,8 @@ android {
         applicationId = "com.togotiming.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.3.7"
+        versionCode = 20
+        versionName = "1.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         ndk {

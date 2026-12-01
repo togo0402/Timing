@@ -111,9 +111,10 @@ class TimerWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(R.id.widget_timer_name, activeType.name)
                 views.setTextColor(R.id.widget_timer_name, ink)
-                // 直接用设备墙钟计算并显示，避免 Chronometer 的 uptime base
-                // 在跨重启/异常时钟下出现负数。TimerService 每秒 updateAll，
-                // 静态文本也能每秒走；没有计时服务时不需走秒。
+                // 正常情况用 Chronometer（由系统每秒走，不依赖 TimerService）；
+                // 只有跨重启/异常时 base 会 <0，这时改静态文本避免负数。
+                // 不用 Chronometer：这台 ROM 的 widget host 会把正向 base 渲染成负数。
+                // 用设备墙钟计算，TimerService 每秒只刷新 W1，因此文本仍每秒走。
                 views.setChronometer(
                     R.id.widget_timer_chrono,
                     0L,

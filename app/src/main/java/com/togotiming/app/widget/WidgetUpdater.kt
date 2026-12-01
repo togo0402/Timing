@@ -32,6 +32,13 @@ class WidgetUpdater(
         val listIds = manager.getAppWidgetIds(ComponentName(context, ListWidgetProvider::class.java))
         if (listIds.isNotEmpty()) ListWidgetProvider.update(context, manager, listIds)
     }
+
+    /** 计时中每秒只刷新 W1 的数字，避免每秒重绘 W2/W3 位图 */
+    suspend fun updateTimerOnly() {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        val ids = manager.getAppWidgetIds(ComponentName(context, TimerWidgetProvider::class.java))
+        if (ids.isNotEmpty()) TimerWidgetProvider.update(context, manager, ids)
+    }
 }
 
 /** 精确闹钟降级刷新：前台服务被停掉时兜底 */

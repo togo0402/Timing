@@ -97,6 +97,8 @@ class TimerService : Service() {
                 runCatching { container.repository.typeById(it)?.name }.getOrNull()
             }
             val minute = (System.currentTimeMillis() - record.startAt) / 60_000L
+            // W1 数字每秒刷新；只有分钟变化时才刷新通知 + W2/W3，避免每秒重绘位图
+            runCatching { container.widgetUpdater.updateTimerOnly() }
             if (minute != lastMinute || record.typeId != lastTypeId) {
                 lastMinute = minute
                 lastTypeId = record.typeId
