@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.3.4（2026-12-01）
+
+- 覆盖安装后自动刷新所有小部件：新增 `WidgetRefreshReceiver`（MY_PACKAGE_REPLACED）+ `MainActivity.onResume`。
+- 修复“版本已是 1.3.3 但 W1 仍显示旧负计时”：launcher 缓存的旧 RemoteViews 不会自动重绘，需刷新/重加。
+- 保留 W1 base clamp 与跨重启静态文本。
+
 ## 1.3.3（2026-12-01）
 
 - 分类导入页新增「格式说明 / AI 提示词」超链接：样板 JSON + 可复制 AI 提示词，支持从 AI 生成可导入 JSON。

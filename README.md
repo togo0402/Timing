@@ -2,7 +2,7 @@
 
 基于 **NFC 碰触** 与 **个性化桌面小部件** 的本地时间记录 App（「时间日志」的替代品，全新实现，非二次开发）。
 
-当前版本：**1.3.3**（分类导入增加样板 JSON + 可复制 AI 提示词；修复小部件跨重启出现负计时 `-318`）。
+当前版本：**1.3.4**（分类导入 AI 助手；NFC 空白 NTAG 修复；小部件跨重启负计时/旧 RemoteViews 刷新）。
 
 - 包名：`com.togotiming.app`
 - 语言：Kotlin + Jetpack Compose（Material 3）
@@ -59,6 +59,13 @@ Timing/
 | 导入导出 | 分类树 JSON；记录 JSON（按时间/事件范围）；SAF 文件或粘贴；事务化 |
 | 字体 | 导入 `.ttf/.otf`（≤5MB）用于预览 |
 | 权限 | 一次性权限引导页（通知 / 精确闹钟 / 悬浮窗 / 电池优化 / NFC / HyperOS 保活） |
+
+### v1.3.4 小部件刷新 / 旧 RemoteViews
+
+- 覆盖安装后旧的小部件 RemoteViews 不会自动重绘，可能继续显示 1.3.3 之前的 `-318`。
+- 新增 `WidgetRefreshReceiver`（接收 `MY_PACKAGE_REPLACED`）和 `MainActivity.onResume` 刷新：更新 APK 后打开一次 Timing，所有小部件会重建。
+- W1 负计时防护保留：Chronometer base clamp≥0；跨重启改为静态 `HH:MM:SS`。
+- 若更新后仍显示旧值：删除 W1 重新添加最稳（launcher 缓存旧 RemoteViews 时）。
 
 ### v1.3.3 导入助手 / 小部件负计时
 
@@ -372,11 +379,11 @@ HyperOS / MIUI 额外设置（文字引导 + 跳设置，不保证自动成功�
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `dist/Timing-1.3.3-release.apk` | 2,167,973 B | **当前版本，可直接安装**，v2+v3 已签名 |
-| `dist/Timing-1.3.2-release.apk` | 2,131,913 B | 上一版，留作回滚 |
+| `dist/Timing-1.3.4-release.apk` | 2,168,005 B | **当前版本，可直接安装**，v2+v3 已签名 |
+| `dist/Timing-1.3.3-release.apk` | 2,167,973 B | 上一版，留作回滚 |
 
-- SHA-256（1.3.3 release）：`8DB8CD062CA6A3B84DA9D62D82DD93D9CB58DF34ECEEDC88D57DDAF8D96AF538`
-- 包名：`com.togotiming.app`　versionCode 12 / versionName 1.3.3
+- SHA-256（1.3.4 release）：`B9AE2DBCFD429CA9A881B6CAFE110B99AF61E0A1BDF1A425188B1E1C96F57BC2`
+- 包名：`com.togotiming.app`　versionCode 13 / versionName 1.3.4
 - minSdk 26 / targetSdk 36 / compileSdk 36
 - ABI：arm64-v8a（仅保留目标机 ABI）
 - release 开启 `isMinifyEnabled + isShrinkResources`（R8）

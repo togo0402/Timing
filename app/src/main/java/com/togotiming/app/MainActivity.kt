@@ -13,6 +13,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.togotiming.app.data.ThemeMode
@@ -59,6 +60,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         appContainer.nfcController.enableReaderMode()
+        // 每次回到前台都刷新小部件：覆盖安装后旧 RemoteViews 不会自动重绘。
+        appContainer.appScope.launch {
+            appContainer.widgetUpdater.updateAll()
+        }
     }
 
     override fun onPause() {
