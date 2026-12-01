@@ -1,5 +1,12 @@
 # 变更记录
 
+## 1.3.2（2026-12-01）
+
+- 修复空白 NTAG215 无法写入：ReaderMode 去掉 `FLAG_READER_SKIP_NDEF_CHECK`，否则 Tag 缺少 `Ndef/NdefFormatable`。
+- `writeNdef` 支持 `Ndef` 覆盖、`NdefFormatable.format(message)`、失败后「空格式化 + Ndef 写入」兜底。
+- 增加 `TimingNfc` 日志（tech 列表、NDEF 状态、写入大小/异常）。
+- 实测两张 NTAG215：写入 79 字节，桌面可拉起。
+
 ## 1.3.0（2026-11-27）
 
 - 新增「记录导入 / 导出」：设置 → 数据。

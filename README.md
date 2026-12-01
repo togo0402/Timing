@@ -2,7 +2,7 @@
 
 基于 **NFC 碰触** 与 **个性化桌面小部件** 的本地时间记录 App（「时间日志」的替代品，全新实现，非二次开发）。
 
-当前版本：**1.3.0**（新增时间记录导入/导出：按时间范围 + 事件范围，JSON 文件/剪贴板；与分类导入导出同放设置「数据」）。
+当前版本：**1.3.2**（修复空白 NTAG215 无法识别 NdefFormatable 的问题：去掉 `FLAG_READER_SKIP_NDEF_CHECK`，补格式化/写入/校验日志）。
 
 - 包名：`com.togotiming.app`
 - 语言：Kotlin + Jetpack Compose（Material 3）
@@ -59,6 +59,13 @@ Timing/
 | 导入导出 | 分类树 JSON；记录 JSON（按时间/事件范围）；SAF 文件或粘贴；事务化 |
 | 字体 | 导入 `.ttf/.otf`（≤5MB）用于预览 |
 | 权限 | 一次性权限引导页（通知 / 精确闹钟 / 悬浮窗 / 电池优化 / NFC / HyperOS 保活） |
+
+### v1.3.2 NFC 空白 NTAG 修复
+
+- 根因：`enableReaderMode` 用了 `FLAG_READER_SKIP_NDEF_CHECK`，系统跳过 NDEF 检测后 Tag 只带 `NfcA/MifareUltralight`，`NdefFormatable` 也消失，代码自然报「无 NDEF」。
+- 修复：去掉该 flag，让平台完整探测；`Ndef` 可写则覆盖，`NdefFormatable` 则格式化写入，失败时再「空格式化 + Ndef 写入」兜底。
+- 新增 `TimingNfc` logcat：UID、tech 列表、Ndef/Formatable、写入结果。
+- 实测 NTAG215 空卡：`techs=NfcA,MifareUltralight,Ndef` → `Ndef write OK, size=79`，桌面碰卡可拉起。
 
 ### v1.3.0 记录导入 / 导出
 
@@ -359,11 +366,11 @@ HyperOS / MIUI 额外设置（文字引导 + 跳设置，不保证自动成功�
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `dist/Timing-1.3.0-release.apk` | 2,033,977 B | **当前版本，可直接安装**，v2+v3 已签名 |
-| `dist/Timing-1.2.1-release.apk` | 1,814,021 B | 上一版，留作回滚 |
+| `dist/Timing-1.3.2-release.apk` | 2,131,913 B | **当前版本，可直接安装**，v2+v3 已签名 |
+| `dist/Timing-1.3.0-release.apk` | 2,033,977 B | 上一版，留作回滚 |
 
-- SHA-256（1.3.0 release）：`02642F7AF2F8FAA06C34DB05CF596983C6E94EB4A573B240EFAA6C5CDE9511DE`
-- 包名：`com.togotiming.app`　versionCode 9 / versionName 1.3.0
+- SHA-256（1.3.2 release）：`02530DE858C5541CCB2E5E7D5725F0F394A90F954E8DB736E2AFF14AEF0CD91E`
+- 包名：`com.togotiming.app`　versionCode 11 / versionName 1.3.2
 - minSdk 26 / targetSdk 36 / compileSdk 36
 - ABI：arm64-v8a（仅保留目标机 ABI）
 - release 开启 `isMinifyEnabled + isShrinkResources`（R8）

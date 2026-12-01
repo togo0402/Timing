@@ -9,6 +9,7 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+private const val NFC_LOG_TAG = "TimingNfc"
 
 sealed interface NfcEvent {
     data class AskSwitch(val activeRecord: TimeRecordEntity, val targetTypeId: Long) : NfcEvent
@@ -85,11 +88,12 @@ class NfcController(
         val nfc = NfcAdapter.getDefaultAdapter(act) ?: return
         if (!nfc.isEnabled) return
         if (readerEnabled) return
+        // 不要加 FLAG_READER_SKIP_NDEF_CHECK：跳过 NDEF 检测会让 Tag 只剩
+        // NfcA/MifareUltralight，NdefFormatable 也会消失，空白 NTAG 无法格式化。
         val flags = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or
-            NfcAdapter.FLAG_READER_NFC_V or
-            NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+            NfcAdapter.FLAG_READER_NFC_V
         try {
             nfc.enableReaderMode(act, { tag -> onTagDiscovered(tag) }, flags, null)
             readerEnabled = true
@@ -115,21 +119,26 @@ class NfcController(
     private fun onTagDiscovered(tag: Tag) {
         val uid = tag.id.joinToString("") { "%02X".format(it) }
         val writing = bindingSink != null
+        Log.d(NFC_LOG_TAG, "onTagDiscovered uid=$uid techs=${tag.techList.joinToString(",")} writing=$writing")
         scope.launch {
             if (writing) {
                 val result = writeNdef(tag, uid)
+                val techs = tag.techList
+                    .map { it.substringAfterLast('.') }
+                    .joinToString("/")
+                    .ifBlank { "无" }
                 _lastTagInfo.value = when (result) {
                     NdefWriteResult.OK -> "可写标签：已写入 NDEF + AAR，后台可拉起"
                     NdefWriteResult.READ_ONLY -> "只读标签：只能前台使用，后台无法拉起（需换可写 NTAG）"
-                    NdefWriteResult.NO_NDEF -> "无 NDEF 的卡（身份证/门禁卡等）：只能前台使用"
-                    NdefWriteResult.FAILED -> "写入失败：请重试或换一张标签"
+                    NdefWriteResult.NO_NDEF -> "无 NDEF 的卡（tech: $techs）：只能前台使用"
+                    NdefWriteResult.FAILED -> "写入失败（tech: $techs）：请重试或换一张标签"
                 }
                 when (result) {
                     NdefWriteResult.OK -> toast("已写入标签，后台碰触可拉起 App")
                     NdefWriteResult.READ_ONLY ->
                         toast("标签只读（可能被其他 App 锁定），后台只会打开原应用；请换可写标签")
-                    NdefWriteResult.NO_NDEF -> toast("该卡不支持 NDEF（身份证/门禁卡），只能前台使用")
-                    NdefWriteResult.FAILED -> toast("写入失败，请重试或换一张标签")
+                    NdefWriteResult.NO_NDEF -> toast("该卡不支持 NDEF（tech: $techs），只能前台使用")
+                    NdefWriteResult.FAILED -> toast("写入失败（tech: $techs），请重试或换一张标签")
                 }
             }
             handleUid(uid)
@@ -138,34 +147,82 @@ class NfcController(
 
     private enum class NdefWriteResult { OK, READ_ONLY, NO_NDEF, FAILED }
 
-    /** 把 timing://nfc/toggle?uid=... + AAR 写入标签，让后台/冷启动也能被系统拉起 */
+    /**
+     * 空白 NTAG 出厂通常是 NdefFormatable（没有 NDEF 结构）：
+     * 1) 优先 Ndef 直接覆盖；
+     * 2) Ndef 为空则 NdefFormatable.format(message)；
+     * 3) format(message) 失败时，退化为“先空格式化，再 Ndef 写入”；
+     * 4) 所有失败都写 logcat（TimingNfc），不再静默。
+     */
     private fun writeNdef(tag: Tag, uid: String): NdefWriteResult {
         val message = NdefMessage(
             NdefRecord.createUri("timing://nfc/toggle?uid=$uid"),
             NdefRecord.createApplicationRecord(context.packageName),
         )
+        val techs = tag.techList.joinToString(",") { it.substringAfterLast('.') }
         val ndef = Ndef.get(tag)
+        Log.d(NFC_LOG_TAG, "writeNdef nDef=${ndef != null} writable=${ndef?.isWritable} type=${ndef?.type} techs=$techs")
         if (ndef != null) {
-            if (!ndef.isWritable) return NdefWriteResult.READ_ONLY
+            if (!ndef.isWritable) {
+                Log.w(NFC_LOG_TAG, "Ndef is read-only")
+                return NdefWriteResult.READ_ONLY
+            }
             return try {
                 ndef.connect()
                 ndef.writeNdefMessage(message)
+                Log.i(NFC_LOG_TAG, "Ndef write OK, size=${message.toByteArray().size}")
                 NdefWriteResult.OK
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(NFC_LOG_TAG, "Ndef write failed", e)
                 NdefWriteResult.FAILED
             } finally {
                 runCatching { ndef.close() }
             }
         }
-        val formatable = NdefFormatable.get(tag) ?: return NdefWriteResult.NO_NDEF
-        return try {
+
+        val formatable = NdefFormatable.get(tag)
+        Log.d(NFC_LOG_TAG, "writeNdef nDefFormatable=${formatable != null}")
+        if (formatable == null) {
+            Log.w(NFC_LOG_TAG, "tag has neither Ndef nor NdefFormatable; techs=$techs")
+            return NdefWriteResult.NO_NDEF
+        }
+
+        // 方案 A：直接 format(完整 message)
+        try {
             formatable.connect()
             formatable.format(message)
-            NdefWriteResult.OK
-        } catch (_: Exception) {
-            NdefWriteResult.FAILED
+            Log.i(NFC_LOG_TAG, "NdefFormatable.format(message) OK")
+            return NdefWriteResult.OK
+        } catch (e: Exception) {
+            Log.e(NFC_LOG_TAG, "NdefFormatable.format(message) failed, try empty format + Ndef write", e)
         } finally {
             runCatching { formatable.close() }
+        }
+
+        // 方案 B：先空格式化，再重新拿 Ndef 写
+        return try {
+            val fmt2 = NdefFormatable.get(tag) ?: return NdefWriteResult.FAILED
+            fmt2.connect()
+            fmt2.format(NdefMessage(emptyArray<NdefRecord>()))
+            fmt2.close()
+            Log.i(NFC_LOG_TAG, "empty format OK, re-read Ndef")
+
+            val ndef2 = Ndef.get(tag) ?: run {
+                Log.e(NFC_LOG_TAG, "after format, Ndef still null")
+                return NdefWriteResult.FAILED
+            }
+            if (!ndef2.isWritable) {
+                Log.w(NFC_LOG_TAG, "after format, Ndef is read-only")
+                return NdefWriteResult.READ_ONLY
+            }
+            ndef2.connect()
+            ndef2.writeNdefMessage(message)
+            ndef2.close()
+            Log.i(NFC_LOG_TAG, "format + Ndef write OK")
+            NdefWriteResult.OK
+        } catch (e: Exception) {
+            Log.e(NFC_LOG_TAG, "format/Ndef fallback failed", e)
+            NdefWriteResult.FAILED
         }
     }
 

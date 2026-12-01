@@ -42,6 +42,28 @@ Android 的 NFC 分发顺序：
 
 身份证芯片是 **eID 安全芯片（ISO 14443-B / 专用 APDU）**，不是普通 NDEF 标签。部分 ROM（含 HyperOS）会把身份证优先路由给系统 eID/钱包服务，导致即使 Timing 在前台、`ReaderMode` 已开启，仍可能先弹「选择处理应用」。这不是 Timing 的绑定逻辑能改变的；身份证只适合做“非空白卡”测试，不建议作为日常计时卡。
 
+## 空白 NTAG215 修复（1.3.2）
+
+现象：空白 NTAG215 在绑定页提示「无 NDEF」，即使代码里有 `NdefFormatable` 分支。
+
+根因：`enableReaderMode` 的 flags 带了 `FLAG_READER_SKIP_NDEF_CHECK`。这个 flag 会跳过平台 NDEF 检测，`Tag.techList` 只剩 `NfcA, MifareUltralight`，**`NdefFormatable` 也不会出现**，所以 `Ndef.get` 和 `NdefFormatable.get` 都返回 null。
+
+修复：
+
+1. 去掉 `FLAG_READER_SKIP_NDEF_CHECK`；
+2. `writeNdef` 顺序：`Ndef` 可写 → 覆盖；否则 `NdefFormatable.format(message)`；再失败则「空格式化 + 重新拿 Ndef 写入」；
+3. 增加 `TimingNfc` logcat，打印 UID、tech 列表、`Ndef`/`NdefFormatable`、写入大小和异常；
+4. 绑定对话框显示 tech 列表，便于判断卡型。
+
+成功日志示例：
+
+```
+TimingNfc: onTagDiscovered uid=047AC9AC862681
+  techs=android.nfc.tech.NfcA,android.nfc.tech.MifareUltralight,android.nfc.tech.Ndef
+TimingNfc: writeNdef nDef=true writable=true type=org.nfcforum.ndef.type2
+TimingNfc: Ndef write OK, size=79
+```
+
 ## 推荐硬件
 
 - **NTAG213 / NTAG215** 白卡或贴纸（0.5–2 元），贴书桌/床头/卫生间。

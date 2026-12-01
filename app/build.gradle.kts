@@ -1,4 +1,4 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -23,13 +23,12 @@ android {
         applicationId = "com.togotiming.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.3.0"
+        versionCode = 11
+        versionName = "1.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         ndk {
-            // 目标机为 arm64，剔除其它 ABI，显著降低安装体积
-            abiFilters += listOf("arm64-v8a")
+            // 鐩爣鏈轰负 arm64锛屽墧闄ゅ叾瀹?ABI锛屾樉钁楅檷浣庡畨瑁呬綋绉?            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -50,7 +49,7 @@ android {
 
     buildTypes {
         debug {
-            // 注意：绝不能加 applicationIdSuffix，否则 NFC 标签里的 AAR 包名会对不上
+            // 娉ㄦ剰锛氱粷涓嶈兘鍔?applicationIdSuffix锛屽惁鍒?NFC 鏍囩閲岀殑 AAR 鍖呭悕浼氬涓嶄笂
         }
         release {
             isMinifyEnabled = true
@@ -123,3 +122,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
+
