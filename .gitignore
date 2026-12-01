@@ -29,5 +29,8 @@
 /dist/Timing-1.2*.apk
 /dist/Timing-1.3.0*.apk
 /dist/Timing-1.3.1*.apk
-/新建文件夹/
+/鏂板缓鏂囦欢澶?
 /design/Timing-v*.png
+/dist/*.xml
+/dist/Timing-1.3.[0-6]*.apk
+/dist/Timing-1.3.7-source.zip

@@ -1,22 +1,21 @@
-Timing 1.3.4 构建信息
+Timing 1.3.7 构建信息
 =====================
 
 包名:        com.togotiming.app
-版本:        1.3.4 (versionCode 13)
+版本:        1.3.7 (versionCode 16)
 minSdk: 26 / targetSdk 36 / ABI arm64-v8a
-APK:         Timing-1.3.4-release.apk
+APK:         Timing-1.3.7-release.apk
 大小:        2,168,005 字节
-SHA-256:     B9AE2DBCFD429CA9A881B6CAFE110B99AF61E0A1BDF1A425188B1E1C96F57BC2
+SHA-256:     E9B6828CB5B99EB0A6DEA75C88C8B76BD84F0383A0C95689CBD2D6470D8EA904
 签名:        v2 + v3
 权限:        无 INTERNET
 
-1.3.4:
-  - 覆盖安装后自动刷新小部件：WidgetRefreshReceiver + MainActivity.onResume
-  - 修复版本已更新但 W1 仍显示旧 -318：launcher 缓存旧 RemoteViews
-  - W1 base clamp >= 0；跨重启静态 HH:MM:SS
-  - 1.3.3：分类导入 AI 提示词/样板 JSON
-  - 1.3.2：空白 NTAG215 NdefFormatable 修复
+1.3.7:
+  - W1 不再用 Chronometer，改为设备墙钟 + setTextViewText
+  - TimerService 每秒 updateAll，静态文本仍每秒走
+  - <1h MM:SS，>=1h H:MM:SS，18sp，避免截断
+  - 1.3.4 覆盖安装刷新保留
 
-实测:
-  - NTAG215 写入 79 字节，桌面可拉起
-  - 安装 1.3.4 后打开 App，小部件刷新
+实测（2410DPN6CC / Android 17）:
+  W1 从 -318:1... 变为 05:51 → 06:34 正常递增
+  旧 RemoteViews 刷新后不再出现负数

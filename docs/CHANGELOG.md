@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.3.7（2026-12-01）
+
+- W1 负计时最终修复：现场日志显示 `elapsed` 正常，但该 ROM 的 `Chronometer` 即使 base 为正仍显示 `-318`。
+- W1 改为完全按设备墙钟计算，`setTextViewText` 静态显示；TimerService 每秒刷新，因此仍每秒走。
+- 文本 <1h `MM:SS`，≥1h `H:MM:SS`，18sp，避免 88dp 宽度截断。
+
 ## 1.3.4（2026-12-01）
 
 - 覆盖安装后自动刷新所有小部件：新增 `WidgetRefreshReceiver`（MY_PACKAGE_REPLACED）+ `MainActivity.onResume`。

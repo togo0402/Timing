@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import com.togotiming.app.R
@@ -112,30 +111,24 @@ class TimerWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(R.id.widget_timer_name, activeType.name)
                 views.setTextColor(R.id.widget_timer_name, ink)
-                // 原生 Chronometer 的 base 不能为负：计时跨重启时 elapsed 可能大于
-                // 本次开机 uptime，base 会变成负数，部分 ROM 会显示成 -318:xx。
-                // 跨重启时改为静态文本，避免负计时；普通情况仍用 Chronometer 实时走秒。
-                val uptime = SystemClock.elapsedRealtime()
-                val base = (uptime - elapsed).coerceAtLeast(0L)
-                if (base > 0L) {
-                    views.setChronometer(
-                        R.id.widget_timer_chrono,
-                        base,
-                        null,
-                        true,
-                    )
-                } else {
-                    views.setChronometer(
-                        R.id.widget_timer_chrono,
-                        0L,
-                        null,
-                        false,
-                    )
-                    views.setTextViewText(
-                        R.id.widget_timer_chrono,
-                        TimeMath.formatDurationSeconds(elapsed),
-                    )
-                }
+                // 直接用设备墙钟计算并显示，避免 Chronometer 的 uptime base
+                // 在跨重启/异常时钟下出现负数。TimerService 每秒 updateAll，
+                // 静态文本也能每秒走；没有计时服务时不需走秒。
+                views.setChronometer(
+                    R.id.widget_timer_chrono,
+                    0L,
+                    null,
+                    false,
+                )
+                views.setTextViewText(
+                    R.id.widget_timer_chrono,
+                    formatWidgetElapsed(elapsed),
+                )
+                views.setTextViewTextSize(
+                    R.id.widget_timer_chrono,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    18f,
+                )
                 views.setViewVisibility(R.id.widget_timer_chrono, View.VISIBLE)
                 views.setTextColor(R.id.widget_timer_chrono, ink)
                 views.setTextViewText(
@@ -351,5 +344,18 @@ class ListWidgetProvider : AppWidgetProvider() {
                 setRemoteAdapter(R.id.widget_grid, serviceIntent)
             }
         }
+    }
+}
+
+/** W1 计时文本：<1h 显示 MM:SS，否则 H:MM:SS，保证 88dp 宽度内可读 */
+private fun formatWidgetElapsed(ms: Long): String {
+    val totalSec = ms.coerceAtLeast(0L) / 1000
+    val h = totalSec / 3600
+    val m = (totalSec % 3600) / 60
+    val s = totalSec % 60
+    return if (h > 0) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s)
+    } else {
+        String.format(java.util.Locale.US, "%02d:%02d", m, s)
     }
 }
