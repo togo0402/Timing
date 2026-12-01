@@ -33,7 +33,7 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <Chronometer
+        <TextView
             android:id="@+id/widget_timer_chrono"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -44,7 +44,7 @@
             android:includeFontPadding="false"
             android:fontFeatureSettings="tnum"
             android:textColor="#FF101828"
-            android:textSize="21sp"
+            android:textSize="18sp"
             android:textStyle="bold"
             android:visibility="gone" />
 

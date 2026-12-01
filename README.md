@@ -2,7 +2,7 @@
 
 基于 **NFC 碰触** 与 **个性化桌面小部件** 的本地时间记录 App（「时间日志」的替代品，全新实现，非二次开发）。
 
-当前版本：**1.4.1**（W1 彻底移除 Chronometer，改为设备墙钟 + 每秒只刷新 W1，实测 05:48→05:53 正常递增）。
+当前版本：**1.4.3**（W1 布局改为 TextView、启动先刷新小部件，消除短暂旧值；墙钟每秒刷新）。
 
 - 包名：`com.togotiming.app`
 - 语言：Kotlin + Jetpack Compose（Material 3）
@@ -59,6 +59,12 @@ Timing/
 | 导入导出 | 分类树 JSON；记录 JSON（按时间/事件范围）；SAF 文件或粘贴；事务化 |
 | 字体 | 导入 `.ttf/.otf`（≤5MB）用于预览 |
 | 权限 | 一次性权限引导页（通知 / 精确闹钟 / 悬浮窗 / 电池优化 / NFC / HyperOS 保活） |
+
+### v1.4.3 W1 启动旧值/闪烁
+
+- `widget_timer.xml` 的 `Chronometer` 换成普通 `TextView`，彻底去掉旧计时控件状态。
+- `TimerController.start` 在启动 Service 前先刷新小部件，减少 launcher 继续显示上一段计时的窗口。
+- W1 墙钟文本 + TimerService 每秒只刷新 W1 保持有效。
 
 ### v1.4.1 W1 每秒刷新（最终版）
 
@@ -394,11 +400,11 @@ HyperOS / MIUI 额外设置（文字引导 + 跳设置，不保证自动成功�
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `dist/Timing-1.4.1-release.apk` | 2,168,009 B | **当前版本，可直接安装**，v2+v3 已签名 |
-| `dist/Timing-1.3.7-release.apk` | 2,168,005 B | 上一版，留作回滚 |
+| `dist/Timing-1.4.3-release.apk` | 2,167,997 B | **当前版本，可直接安装**，v2+v3 已签名 |
+| `dist/Timing-1.4.1-release.apk` | 2,168,009 B | 上一版，留作回滚 |
 
-- SHA-256（1.4.1 release）：`3F309A7AB95616E7E4ECD1C8F55BC86D9A3078A8FBF23F5A42A951876764888F`
-- 包名：`com.togotiming.app`　versionCode 20 / versionName 1.4.1
+- SHA-256（1.4.3 release）：`BF8F021FAC3449BCBCE103EB88E1364AB9B2C0FCE113DD5812819D39A6DF86C5`
+- 包名：`com.togotiming.app`　versionCode 22 / versionName 1.4.3
 - minSdk 26 / targetSdk 36 / compileSdk 36
 - ABI：arm64-v8a（仅保留目标机 ABI）
 - release 开启 `isMinifyEnabled + isShrinkResources`（R8）

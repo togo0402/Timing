@@ -27,9 +27,10 @@ class TimerController(
     suspend fun start(typeId: Long, source: String, targetMinutes: Int? = null) {
         settings.setPausedRecordId(null)
         repository.start(typeId, source, targetMinutes = targetMinutes)
+        // 先刷新小部件，避免 launcher 在新 Service 起来前继续显示上一段计时
+        widgets.updateAll()
         TimerService.start(context)
         WidgetAlarm.schedule(context)
-        widgets.updateAll()
     }
 
     suspend fun stop() {
